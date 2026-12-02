@@ -326,6 +326,18 @@ def selected_games(config):
         et=g.get("event_time")
         if et==None or et<rollover or et>=next_rollover: continue
         if cycle_game==None or (g["away"]["code"]==cycle_game["away"]["code"] and g["home"]["code"]==cycle_game["home"]["code"]): cycle_game=g
+    if cycle_game==None:
+        # ESPN's default scoreboard may still point at the previous week.
+        # Query the actual calendar window before deciding this is a bye.
+        first=rollover.format("20060102")
+        last=next_rollover.format("20060102")
+        url="https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=100&dates="+first+"-"+last
+        for g in parse_scoreboard(fetch_json(url,30),config):
+            if g["away"]["code"]!=team and g["home"]["code"]!=team: continue
+            et=g.get("event_time")
+            if et==None or et<rollover or et>=next_rollover: continue
+            if g["state"]=="live": return [g]
+            if cycle_game==None or et<cycle_game["event_time"]: cycle_game=g
     if cycle_game!=None:
         # The team schedule can lag after a game ends and revert the matchup to a pregame state.
         # Re-read that matchup's game-day scoreboard before rendering so live/final status and
