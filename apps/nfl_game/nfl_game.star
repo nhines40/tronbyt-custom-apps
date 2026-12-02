@@ -305,6 +305,10 @@ def selected_games(config):
     mode=s(config.get("mode"),"team")
     if mode=="all": return get_week_games(config)
     team=s(config.get("team"),"PHI"); rollover=weekly_rollover_start(); next_rollover=rollover+time.parse_duration("168h"); now=time.now().in_location("America/New_York")
+    # Use the same weekly source as All Games before querying team schedules.
+    for g in get_week_games(config):
+        if g["away"]["code"]==team or g["home"]["code"]==team:
+            return [g]
     scoreboard=get_games(config); games=get_team_games(config,team)
 
     # A live scoreboard result always wins because it is the freshest game-state source.
